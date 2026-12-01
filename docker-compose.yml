@@ -1,0 +1,37 @@
+# Karaoke USB maker: web app + converter + lyrics maker in one container.
+# Data (Drop/, MP4/, USB/KARAOKE/, state) lives in ./data; AI models are cached in the "models" volume.
+services:
+  karaoke:
+    build: .
+    image: karaoke-usb:local
+    container_name: karaoke-usb
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    volumes:
+      - ${DATA_DIR:-./data}:/karaoke
+      - models:/models
+    cpus: ${CPUS:-4}
+    mem_limit: ${MEM_LIMIT:-6g}      # Demucs + Whisper need ~4-5 GB while a lyrics job runs
+
+  # Optional: use an existing (or this) MeTube as the downloader instead of the built-in yt-dlp.
+  # Start with:  docker compose --profile metube up -d   and set DOWNLOADER=metube, METUBE_URL=http://metube:8081
+  metube:
+    image: ghcr.io/alexta69/metube:latest
+    container_name: karaoke-metube
+    restart: unless-stopped
+    profiles: [metube]
+    environment:
+      - CUSTOM_DIRS=true
+      - CREATE_CUSTOM_DIRS=true
+    ports:
+      - "${METUBE_PORT:-8081}:8081"
+    volumes:
+      - ${METUBE_DOWNLOADS:-./metube}:/downloads
+
+volumes:
+  models:

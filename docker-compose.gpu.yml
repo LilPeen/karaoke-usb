@@ -1,0 +1,15 @@
+# NVIDIA GPU for Demucs + Whisper (needs the NVIDIA Container Toolkit on the host). Set DEVICE=cuda (or auto) in .env.
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+services:
+  karaoke:
+    build:
+      context: .
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cu121
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

@@ -1,0 +1,5 @@
+.env
+data/
+metube/
+.git/
+**/__pycache__

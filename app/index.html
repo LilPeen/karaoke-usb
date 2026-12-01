@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Karaoke</title>
+<style>
+:root{--bg:#0f0d17;--card:#1b1828;--line:#2c2840;--text:#f2effa;--dim:#a39dbb;--accent:#ff4fa3;--ok:#3ddc97;--warn:#ffb547;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:8px 0 2px}h2{font-size:1.1rem;margin:28px 0 10px;color:var(--dim);font-weight:600;letter-spacing:.02em}
+.sub{color:var(--dim);margin:0 0 16px}
+form{display:flex;gap:8px}input{flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px}
+button,.btn{padding:11px 16px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}button:disabled{opacity:.5;cursor:default}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.row img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none;background:#000}
+.row .t{flex:1;min-width:0}.row .t b{display:block;overflow:hidden;text-overflow:ellipsis}.row .t small{color:var(--dim)}
+.num{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;min-width:56px}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.downloading,.copying{color:var(--warn)}.converting{color:#7aa7ff}.failed{color:var(--bad)}.ready{color:var(--ok)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
+.help{color:var(--dim);font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.help ol{margin:6px 0 0;padding-left:20px}
+.empty{color:var(--dim);font-size:14px;padding:6px 2px}
+#paste{margin-top:8px}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 8px;width:fit-content}
+.seg button{background:transparent;color:var(--dim);padding:8px 14px;border-radius:9px;font-size:14px}.seg button.on{background:var(--accent);color:#fff}
+.modehint{color:var(--dim);font-size:13px;margin:-2px 0 10px}
+.lyrics{color:#c58cff}.tag{font-size:12px;color:var(--dim)}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(560px,calc(100vw - 32px))}
+dialog::backdrop{background:#0009}dialog label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+dialog input,dialog textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+dialog textarea{height:42vh;resize:vertical}dialog .bar{justify-content:flex-end;margin-top:12px}
+.ic{padding:9px 11px}
+#pl{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}#pl[hidden]{display:none}
+#pl video{flex:1;width:100%;min-height:0;background:#000}
+.pbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--bg)}.pbar #pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-size:14px}
+.pbar button{padding:8px 12px}
+@media (max-width:560px){.row img{width:88px}.row{gap:9px}button,.btn{padding:10px 12px}}
+</style></head><body><main>
+<h1 id="h1">🎤 Karaoke</h1>
+<p class="sub">Find karaoke videos: play them right here, or put them on the karaoke machine's USB stick.</p>
+
+<div class="seg" role="tablist"><button type="button" id="mk" class="on">🎤 Karaoke versions</button><button type="button" id="mo">🎬 Official videos</button></div>
+<div class="modehint" id="mh">Finds videos that already have the lyrics on them.</div>
+<form id="sf"><input id="q" placeholder="Song or artist, e.g. Africa Toto" autocomplete="off" enterkeyhint="search"><button>Search</button></form>
+<form id="paste"><input id="u" placeholder="…or paste a YouTube link" autocomplete="off" inputmode="url"><button class="ghost">Add</button></form>
+<div id="results" class="list" style="margin-top:12px"></div>
+
+<h2>In progress</h2><div id="jobs" class="list"></div>
+
+<h2 id="songsh">Songs on the USB</h2>
+<div class="bar"><button type="button" id="pall">▶ Play all</button><button type="button" class="ghost" id="pshuf">🔀 Shuffle</button><a class="btn ghost" style="background:transparent;border:1px solid var(--line);color:var(--dim)" href="usb.zip" id="zip">⬇ USB stick (zip)</a></div>
+<div class="help"><b>Play here:</b> ▶ plays a song full screen in HD and then keeps going down the list (works on a TV browser, laptop or phone).<br><span id="usbhelp"><b>On the karaoke machine:</b> unzip, copy the <b id="usbdir">KARAOKE</b> folder to the top of a USB stick (FAT32), plug it in, then switch the machine to its USB input (often <b>INPUT</b> or <b>SOURCE</b> → <b>USB</b> on the remote). <b>songlist.txt</b> is in there too, so people can pick by number.</span></div>
+<div id="songs" class="list" style="margin-top:10px"></div>
+<div class="help" style="margin-top:14px">🎤 <b>No karaoke version on YouTube?</b> Add the normal song or music video. It's made into karaoke by itself: the singer gets taken out and the lyrics get drawn on the video (a few minutes per song). If the words come out wrong, tap ✏️ and fix them. Fixing the artist or title also lets it look up the real lyrics.</div>
+<p class="tag" style="text-align:center;margin-top:22px" id="adm"></p>
+</main>
+<div id="pl" hidden><video id="pv" autoplay playsinline controls></video>
+<div class="pbar"><span id="pt"></span><button type="button" class="ghost" id="pprev" title="Previous">⏮</button><button type="button" class="ghost" id="pnext" title="Next song">⏭</button><button type="button" class="ghost" id="pclose" title="Close">✕</button></div></div>
+<dialog id="ed"><form method="dialog" id="edf">
+<b id="edh">Edit song</b>
+<label>Title</label><input id="et" required>
+<label>Artist</label><input id="ea">
+<div id="elw"><label>Lyrics: one line per screen line. Leave it as it is to keep the automatic ones.</label><textarea id="el" spellcheck="false"></textarea></div>
+<div class="tag" id="es"></div>
+<div class="bar"><button type="button" class="ghost" id="ec">Cancel</button><button id="eok">Save</button></div>
+</form></dialog>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let ADMIN=false,MODE="karaoke";
+try{if(localStorage.getItem("kmode")==="official")MODE="official"}catch(e){}
+function setMode(m){MODE=m;$("#mk").classList.toggle("on",m==="karaoke");$("#mo").classList.toggle("on",m==="official");
+ $("#mh").textContent=m==="official"?"Finds the real music video. The singer gets taken out and the lyrics added by themselves (a few minutes per song).":"Finds videos that already have the lyrics on them.";
+ try{localStorage.setItem("kmode",m)}catch(e){}if($("#q").value.trim())$("#sf").requestSubmit()}
+$("#mk").onclick=()=>setMode("karaoke");$("#mo").onclick=()=>setMode("official");
+async function j(u,o){const r=await fetch(u,o);let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw new Error(d.error||("error "+r.status));return d}
+async function add(url,title,btn){if(btn){btn.disabled=true;btn.textContent="Adding…"}
+ try{await j("api/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,title})});if(btn)btn.textContent="Added ✓";refresh()}
+ catch(e){if(btn){btn.disabled=false;btn.textContent="Add"}alert(e.message)}}
+$("#sf").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();if(!q)return;const R=$("#results");R.innerHTML='<div class="empty">Searching YouTube…</div>';
+ try{const d=await j("api/search?mode="+MODE+"&q="+encodeURIComponent(q));R.innerHTML=d.results.length?"":'<div class="empty">Nothing found. Try other words.</div>';
+  for(const x of d.results){const el=document.createElement("div");el.className="row";
+   el.innerHTML=`<img loading="lazy" src="${esc(x.thumb)}" alt=""><div class="t"><b>${esc(x.title)}</b><small>${esc(x.channel)}${x.dur?" · "+esc(x.dur):""}</small></div>`;
+   const b=document.createElement("button");b.textContent=x.have?"Have it":"Add";if(x.have){b.className="ghost"}b.onclick=()=>add(x.url,x.title,b);el.append(b);R.append(el)}}
+ catch(e){R.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
+$("#paste").onsubmit=e=>{e.preventDefault();const u=$("#u").value.trim();if(u){add(u,u,null);$("#u").value=""}};
+const label={downloading:"Downloading",copying:"Copying",converting:"Converting",failed:"Failed",lyrics:"Adding lyrics"};
+const srcname={heard:"lyrics: heard by the AI",lrclib:"lyrics: from the lyrics database","lrclib-synced":"lyrics: from the lyrics database","lrclib+heard":"lyrics: from the lyrics database + the AI",edited:"lyrics: typed in"};
+let EDN=0,EDMAKE=false;
+async function edit(s,make){EDN=s.n;EDMAKE=make;$("#edh").textContent=make?"Make it karaoke":"Edit "+s.n;$("#et").value=s.title;$("#ea").value=s.artist==="Unknown"?"":s.artist;
+ $("#el").value="";$("#es").textContent=make?"Check the title and artist first: with the right ones it can find the real lyrics. Leave the lyrics empty and they get worked out from the song.":"";
+ $("#elw").style.display=(s.lyrics||make)?"":"none";$("#eok").textContent=make?"Make karaoke":"Save";$("#ed").showModal();
+ if(s.lyrics){try{const d=await j("api/lyrics?n="+s.n);$("#el").value=d.lyrics||"";$("#es").textContent=(srcname[d.source]||"")+(d.error?" · last try failed: "+d.error:"")}catch(e){}}}
+$("#ec").onclick=()=>$("#ed").close();
+$("#edf").onsubmit=async e=>{e.preventDefault();const b=$("#eok");b.disabled=true;
+ try{const body={n:EDN,title:$("#et").value,artist:$("#ea").value,make:EDMAKE};if($("#elw").style.display!=="none")body.lyrics=$("#el").value;
+  await j("api/lyrics/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});$("#ed").close();refresh()}
+ catch(e){alert(e.message)}b.disabled=false};
+async function refresh(){try{const d=await j("api/status");ADMIN=d.admin;SONGS=d.songs.filter(x=>!x.busy);
+ document.title=d.title;$("#h1").textContent="🎤 "+d.title;$("#usbhelp").style.display=d.usb?"":"none";$("#usbdir").textContent=d.usb_dir;
+ $("#adm").innerHTML=ADMIN?"Admin view · <a href='/' style='color:var(--dim)'>normal view</a>":(d.admin_on?"<a href='/admin/' style='color:var(--dim)'>🔒 Admin</a>":"");
+ const J=$("#jobs");J.innerHTML=d.jobs.length?"":'<div class="empty">Nothing waiting.</div>';
+ for(const x of d.jobs){const el=document.createElement("div");el.className="row";
+  el.innerHTML=`<div class="t"><b>${esc(x.title)}</b><small>${x.status==="failed"?esc(x.error||""):(x.status==="lyrics"?esc(x.by):"")}</small></div><span class="pill ${esc(x.status)}">${label[x.status]||esc(x.status)}</span>`;J.append(el)}
+ $("#songsh").textContent=`Songs on the USB (${d.songs.length})`;$("#zip").style.display=d.songs.length&&d.usb?"":"none";$("#zip").href="usb.zip?v="+d.songs.reduce((a,x)=>Math.max(a,x.v||0),0)+"-"+d.songs.length;$("#pall").style.display=$("#pshuf").style.display=d.songs.length?"":"none";
+ const S=$("#songs");S.innerHTML=d.songs.length?"":'<div class="empty">No songs yet. Search for one above.</div>';
+ for(const s of d.songs){const el=document.createElement("div");el.className="row";
+  el.innerHTML=`<span class="num">${s.n}</span><div class="t"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.busy?' · <span class="lyrics">adding lyrics…</span>':s.lyrics?' · <span class="lyrics">🎤 lyrics added</span>':""}</small></div>${s.file?`<a class="btn ghost ic" style="background:transparent;border:1px solid var(--line);color:var(--dim)" href="usb/${encodeURIComponent(s.file)}?v=${s.v}" title="Download the USB copy">⬇</a>`:""}`;
+  if(!s.busy){if(!s.lyrics){const m=document.createElement("button");m.className="ghost ic";m.textContent="🎤";m.title="Make it karaoke: take the singer out and add lyrics";m.onclick=()=>edit(s,true);el.append(m)}
+   const b=document.createElement("button");b.className="ghost ic";b.textContent="✏️";b.title=s.lyrics?"Fix the title, artist or lyrics":"Fix the title or artist";b.onclick=()=>edit(s,false);el.append(b)}
+  {const p=document.createElement("button");p.className="ic";p.textContent="▶";p.title="Play here (then keeps going down the list)";const i=d.songs.indexOf(s);p.onclick=()=>playList(d.songs,i);el.insertBefore(p,el.querySelector(".t"))}
+  if(ADMIN){const b=document.createElement("button");b.className="ghost ic";b.textContent="✕";b.title="Remove from the USB";
+   b.onclick=async()=>{if(!confirm("Take "+s.title+" off the USB?"))return;try{await j("api/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({n:s.n})});refresh()}catch(e){alert(e.message)}};el.append(b)}
+  S.append(el)}}catch(e){}}
+// ---------- player: HD copy, full screen, plays on through the list ----------
+let SONGS=[],PQ=[],PI=0;
+function playList(list,start){PQ=list.slice();PI=start||0;const P=$("#pl");P.hidden=false;try{P.requestFullscreen&&P.requestFullscreen().catch(()=>{})}catch(e){}playCur()}
+function playCur(){const s=PQ[PI];if(!s){closePl();return}const v=$("#pv");v.src="song/"+encodeURIComponent(s.hd)+"?play=1&v="+s.v;v.play().catch(()=>{});
+ $("#pt").textContent=s.n+" · "+s.title+" – "+s.artist+(PQ[PI+1]?"   ·   next: "+PQ[PI+1].title:"")}
+function step(d){PI=Math.max(0,PI+d);playCur()}
+function closePl(){const v=$("#pv");v.pause();v.removeAttribute("src");v.load();$("#pl").hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$("#pv").addEventListener("ended",()=>step(1));$("#pv").addEventListener("error",()=>{if(!$("#pl").hidden&&$("#pv").getAttribute("src"))setTimeout(()=>step(1),1500)});
+$("#pnext").onclick=()=>step(1);$("#pprev").onclick=()=>step(-1);$("#pclose").onclick=closePl;
+document.addEventListener("keydown",e=>{if($("#pl").hidden)return;if(e.key==="Escape")closePl();else if(e.key==="MediaTrackNext"||e.key==="n")step(1);else if(e.key==="MediaTrackPrevious")step(-1)});
+$("#pall").onclick=()=>SONGS.length&&playList(SONGS,0);
+$("#pshuf").onclick=()=>{const a=SONGS.slice();for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}a.length&&playList(a,0)};
+setMode(MODE);refresh();setInterval(refresh,5000);
+</script></body></html>
